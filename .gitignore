@@ -1,0 +1,38 @@
+# Model checkpoints & large binary artifacts (host on Hugging Face / Releases)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+
+# Secrets & environment files
+.env
+.env.*
+*token*
+*secret*
+credentials.json
+
+# Experiment outputs & local scratch
+outputs/
+_sandbox_work/
+wandb/
+runs/
+intact_raw/
+
+# Python / packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db

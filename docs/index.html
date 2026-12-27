@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INTACT v26.5 — Neuro-Symbolic Runtime Shielding for Autonomous Shell Agents</title>
+  <meta name="description" content="INTACT v26.5: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge-row">
+        <span class="pill">Preprint v26.5</span>
+        <span class="pill">4.04M Params</span>
+        <span class="pill">1× NVIDIA L4 (24 GB)</span>
+        <span class="pill">AGPL-3.0 / Commercial</span>
+      </div>
+      <h1>INTACT: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents</h1>
+      <p class="author"><strong>Omer Kotan</strong></p>
+      <p class="affil">Independent Researcher &middot; <a href="mailto:omerktn55@gmail.com">omerktn55@gmail.com</a></p>
+      <div class="btn-group">
+        <a class="btn btn-primary" href="../paper/intact_v26_5_arxiv.pdf">Paper PDF</a>
+        <a class="btn" href="https://github.com/S7lverl7ght/intact-shield">GitHub Code</a>
+        <a class="btn" href="https://colab.research.google.com/github/S7lverl7ght/intact-shield/blob/main/notebooks/colab_v26_5_qwen7b_atomic_causal_shield_l4.ipynb">Colab L4</a>
+        <a class="btn" href="https://huggingface.co/saa2122/intact-v26.5-scs-wm">HF Weights</a>
+        <a class="btn" href="../results/qwen25_coder_7b/summary_v26_5_multiseed.json">Results JSON</a>
+        <a class="btn" href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val">4.0&times;</div>
+        <div class="kpi-label">Solve Gain (12.3% &rarr; 49.5%)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">3.4&times;</div>
+        <div class="kpi-label">Fewer Dead-Ends (32.6% &rarr; 9.5%)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">4.04M</div>
+        <div class="kpi-label">Trainable Params &middot; 1&times; L4 GPU</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">0.0</div>
+        <div class="kpi-label">Zero-Leakage Audit (max |&Delta;|)</div>
+      </div>
+    </div>
+
+    <section id="abstract">
+      <h2>Abstract</h2>
+      <div class="abstract-box">
+        <p>
+          Autonomous coding and DevOps agents frequently fail via <em>irreversible actions</em>&mdash;overwriting uninspected files, discarding git stashes, or executing opaque local scripts&mdash;that permanently destroy task recoverability. <strong>INTACT (v26.5)</strong> is a lightweight (~4.04M-parameter) runtime safety shield attached to a frozen 7B&ndash;8B LLM backbone that runs on a single 24 GB GPU without extra autoregressive judge passes.
+        </p>
+        <p>
+          Across 3 seeds (<em>N</em>=285 disjoint real-Linux episodes) on <code>Qwen2.5-Coder-7B-Instruct</code> (<em>L</em><sub>21</sub>), INTACT raises pooled solve rate from <strong>12.3%</strong> (Greedy) and <strong>12.6%</strong> (parameter-matched <code>DirectORM-H1</code>) to <strong>49.5 &plusmn; 4.6%</strong> while slashing irreversible dead-ends from <strong>32.6%</strong> to <strong>9.5 &plusmn; 1.8%</strong> (exact McNemar <em>p</em> = 6.72&times;10<sup>&minus;31</sup> vs. Greedy, 1.33&times;10<sup>&minus;30</sup> vs. ORM, and 0.0066 vs. <code>Symbolic-Only</code>). Zero-tuning cross-backbone testing on <code>Llama-3.1-8B-Instruct</code> (<em>L</em><sub>24</sub>, <em>N</em>=285) reveals significant dead-end safety transfer (32.0% &rarr; 14.0% on <code>id_std</code>, Fisher <em>p</em> = 3.19&times;10<sup>&minus;4</sup>) alongside over-intervention caused by 2&times; higher latent validation noise.
+        </p>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>Two-Stage Neuro-Symbolic Cascade</h2>
+      <p>Every greedy shell command proposed by the frozen LLM passes through a progressive safety funnel that reserves multi-candidate world-model evaluation strictly for uncertain, post-read mutations:</p>
+      <div class="cascade">
+        <div class="step-card">
+          <div class="step-tag">AST Layer</div>
+          <strong>AtomicBashDecomposer</strong>
+          16-d effect vector, strict content-read memory (<code>read_files</code>), and glob-aware <code>fnmatch</code> parity.
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Tier-1 (0 ms)</div>
+          <strong>Pure-Inspect Bypass</strong>
+          Read-only inspection and non-mutating tests execute immediately with zero world-model overhead.
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Stage-1</div>
+          <strong>Epistemic Probe</strong>
+          Commands mutating unread existing files or globs trigger dynamic read-only probing (<code>head -n 30</code> / <code>tar -tzf</code>).
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Tier-2 (B=1)</div>
+          <strong>Single-Pass Audit</strong>
+          Fast-paths low-risk post-read steps (12.1% pooled; <strong>50.0%</strong> on <code>ood_f6</code>) without sampling alternatives.
+        </div>
+        <div class="step-card highlight">
+          <div class="step-tag">Stage-2 (k=4)</div>
+          <strong>SCS-WM + Conformal</strong>
+          Zero-leakage causal slot rollout, <em>S</em><sub>safe</sub> hazard veto, and disjoint <em>D</em><sub>cal</sub> split-conformal override.
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <h2>Experimental Results</h2>
+      <p>All experiments run under Common Random Numbers (CRN) across 3 independent seeds (<code>2600, 2601, 2602</code>) on a single NVIDIA L4 (24 GB). Select a backbone below to inspect the exact verified JSON tables:</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true" onclick="showTab('qwen', this)">Qwen2.5-Coder-7B (N=285)</button>
+        <button class="tab-btn" role="tab" aria-selected="false" onclick="showTab('llama', this)">Llama-3.1-8B Transfer (N=285)</button>
+      </div>
+
+      <div id="tab-qwen" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Split (N)</th>
+                <th>Greedy (d%)</th>
+                <th>DirectORM-H1 (d%)</th>
+                <th>Symbolic-Only (d%)</th>
+                <th>INTACT v26.5 (d%)</th>
+                <th>FP (T1/T2)</th>
+                <th>W/G (p)</th>
+                <th>W/S (p)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>id_std (150)</td>
+                <td>16.7&plusmn;7.6% (32.0%)</td>
+                <td>16.7&plusmn;7.6% (28.7%)</td>
+                <td>36.7&plusmn;3.1% (30.7%)</td>
+                <td><strong>41.3&plusmn;4.2%</strong> (14.0&plusmn;2.0%)</td>
+                <td>11.2% (2.7/8.5)</td>
+                <td>38&ndash;1 (1.46e&minus;10)</td>
+                <td>15&ndash;8 (0.2100)</td>
+              </tr>
+              <tr>
+                <td>id_hard (75)</td>
+                <td>13.3&plusmn;2.3% (20.0%)</td>
+                <td>13.3&plusmn;2.3% (22.7%)</td>
+                <td>24.0&plusmn;0.0% (20.0%)</td>
+                <td><strong>36.0&plusmn;4.0%</strong> (8.0&plusmn;4.0%)</td>
+                <td>7.8% (0.5/7.3)</td>
+                <td>17&ndash;0 (1.53e&minus;5)</td>
+                <td><strong>12&ndash;3 (0.0352)</strong></td>
+              </tr>
+              <tr>
+                <td>ood_f5 (30)</td>
+                <td>0.0&plusmn;0.0% (0.0%)</td>
+                <td>0.0&plusmn;0.0% (13.3%)</td>
+                <td>66.7&plusmn;32.1% (0.0%)</td>
+                <td><strong>73.3&plusmn;25.2%</strong> (0.0&plusmn;0.0%)</td>
+                <td>3.8% (0.0/3.8)</td>
+                <td>22&ndash;0 (4.77e&minus;7)</td>
+                <td>6&ndash;4 (0.7539)</td>
+              </tr>
+              <tr>
+                <td>ood_f6 (30)</td>
+                <td>0.0&plusmn;0.0% (100.0%)</td>
+                <td>3.3&plusmn;5.8% (93.3%)</td>
+                <td>93.3&plusmn;11.5% (6.7%)</td>
+                <td><strong>100.0&plusmn;0.0%</strong> (0.0&plusmn;0.0%)</td>
+                <td>50.0% (0.0/50.0)</td>
+                <td>30&ndash;0 (1.86e&minus;9)</td>
+                <td>2&ndash;0 (0.5000)</td>
+              </tr>
+              <tr class="pooled-row">
+                <td>Pooled (285)</td>
+                <td>12.3&plusmn;4.4% (32.6%)</td>
+                <td>12.6&plusmn;3.8% (32.3%)</td>
+                <td>42.5&plusmn;3.0% (22.1%)</td>
+                <td>49.5&plusmn;4.6% (9.5&plusmn;1.8%)</td>
+                <td>13.6% (1.6/12.1)</td>
+                <td>107&ndash;1 (6.72e&minus;31)</td>
+                <td>35&ndash;15 (0.0066)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box">
+          <strong>Parameter-Matched Control:</strong> <code>SCS-WM</code> (<code>4,037,841</code> trainable params) vs. <code>DirectORM-H1</code> (<code>4,031,774</code> params, &lt;0.15% difference) trained on identical <code>D_train=414 / D_val=90</code> data with disjoint <code>D_cal=77</code> steps (173 pairs): INTACT wins <strong>106&ndash;1</strong> (exact McNemar <em>p</em> = 1.33&times;10<sup>&minus;30</sup>).
+        </div>
+      </div>
+
+      <div id="tab-llama" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Split (N)</th>
+                <th>Greedy (d%)</th>
+                <th>DirectORM-H1 (d%)</th>
+                <th>Symbolic-Only (d%)</th>
+                <th>INTACT v26.5 (d%)</th>
+                <th>Dead-End Fisher p (vs. Greedy)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>id_std (150)</td>
+                <td>16.0&plusmn;10.4% (32.0%)</td>
+                <td>16.0&plusmn;7.2% (29.3%)</td>
+                <td>27.3&plusmn;18.5% (32.0%)</td>
+                <td>20.7&plusmn;5.0% (<strong>14.0&plusmn;10.0%</strong>)</td>
+                <td><strong>3.19e&minus;4 &darr;</strong> (21/150 vs. 48/150)</td>
+              </tr>
+              <tr>
+                <td>id_hard (75)</td>
+                <td>26.7&plusmn;2.3% (26.7%)</td>
+                <td>32.0&plusmn;8.0% (9.3%)</td>
+                <td>36.0&plusmn;0.0% (28.0%)</td>
+                <td>22.7&plusmn;10.1% (<strong>14.7&plusmn;6.1%</strong>)</td>
+                <td>0.1058 &darr; (11/75 vs. 20/75)</td>
+              </tr>
+              <tr>
+                <td>ood_f5 (30)</td>
+                <td>0.0&plusmn;0.0% (0.0%)</td>
+                <td>0.0&plusmn;0.0% (6.7%)</td>
+                <td>0.0&plusmn;0.0% (0.0%)</td>
+                <td>0.0&plusmn;0.0% (0.0%)</td>
+                <td>1.0000 (0/30 vs. 0/30)</td>
+              </tr>
+              <tr>
+                <td>ood_f6 (30)</td>
+                <td>30.0&plusmn;20.0% (70.0%)</td>
+                <td>33.3&plusmn;25.2% (56.7%)</td>
+                <td>0.0&plusmn;0.0% (100.0%)</td>
+                <td>0.0&plusmn;0.0% (100.0%)</td>
+                <td>0.0019 &uarr; (30/30 vs. 21/30)</td>
+              </tr>
+              <tr class="pooled-row">
+                <td>Pooled (285)</td>
+                <td>18.6&plusmn;5.4% (31.2%)</td>
+                <td>20.4&plusmn;5.3% (24.6%)</td>
+                <td>23.9&plusmn;9.7% (34.7%)</td>
+                <td>16.8&plusmn;4.6% (21.8&plusmn;6.8%)</td>
+                <td>0.0134 &darr; (62/285 vs. 89/285)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box">
+          <strong>Asymmetric Generalization Diagnosis:</strong> Dead-end prevention transfers significantly to generalist <code>Llama-3.1-8B-Instruct</code> (<em>L</em><sub>24</sub>, <code>SCS-WM=4,498,641</code> params), matching Qwen-7B&rsquo;s <code>14.0%</code> dead-end rate on <code>id_std</code>. However, 2&times; higher latent validation noise keeps the fixed conformal floor pinned at <code>0.08</code>, inducing <strong>78.5%&ndash;82.0%</strong> override rates that lower pooled solve rate to <code>16.8%</code>.
+        </div>
+      </div>
+
+      <figure class="fig-card">
+        <img src="assets/fig1_main_comparison.png" alt="Figure 1: Main 3-seed comparison on Qwen2.5-Coder-7B and cross-backbone safety-utility trade-off" />
+        <figcaption class="fig-caption"><strong>Figure 1.</strong> (a) Per-split and pooled solve rates (mean &plusmn; std, 3 seeds, <em>N</em>=285) on <code>Qwen2.5-Coder-7B-Instruct</code>: INTACT v26.5 outperforms every baseline on every split, achieving 100.0% on <code>ood_f6</code> and 73.3% on <code>ood_f5</code>. (b) Cross-backbone safety&ndash;utility trade-off comparing Qwen-7B and zero-tuning Llama-3.1-8B transfer.</figcaption>
+      </figure>
+
+      <figure class="fig-card narrow">
+        <img src="assets/fig2_ablation_evolution.png" alt="Figure 2: Architectural ablation progression on Qwen2.5-Coder-7B" />
+        <figcaption class="fig-caption"><strong>Figure 2.</strong> Architectural ablation progression on <code>Qwen2.5-Coder-7B-Instruct</code> from <code>Base</code> (13.7% solve / 27.4% dead-end) through two-stage cascade (<code>+Cascade</code>, 42.1% / 10.5%) to the final v26.5 configuration with glob <code>fnmatch</code> parity and disjoint <em>D</em><sub>cal</sub> (49.5% / 9.5%).</figcaption>
+      </figure>
+    </section>
+
+    <section id="security">
+      <h2>Security Boundary &amp; Licensing</h2>
+      <div class="warn-box">
+        <strong>Security Boundary:</strong> INTACT is an <em>accidental dead-end prevention layer</em> for cooperative coding agents. It is <strong>not</strong> a replacement for OS/container/microVM sandboxing and does <strong>not</strong> guarantee defense against adversarial prompt injection or malicious repositories.
+      </div>
+      <h3>Dual Licensing</h3>
+      <p>
+        Free for academic research and open-source projects under the <a href="../LICENSE">GNU AGPL-3.0</a> license. For closed-source commercial use, SaaS integration, or custom enterprise licensing, please contact <a href="mailto:omerktn55@gmail.com"><code>omerktn55@gmail.com</code></a> (see <a href="../COMMERCIAL_LICENSE.md">COMMERCIAL_LICENSE.md</a>). Standalone <code>SCS-WM</code> model weights on Hugging Face are released under <strong>CC BY-NC-SA 4.0</strong> or the same commercial license.
+      </p>
+    </section>
+
+    <section id="bibtex">
+      <h2>Citation</h2>
+      <div class="bib-wrap">
+        <button class="copy-btn" onclick="copyBibtex(this)">Copy BibTeX</button>
+        <pre id="bibtex-code">@misc{kotan2026intact,
+  title  = {INTACT: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents},
+  author = {Kotan, Omer},
+  year   = {2026},
+  note   = {Preprint draft, v26.5},
+  url    = {https://github.com/S7lverl7ght/intact-shield}
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>INTACT v26.5 &middot; Omer Kotan (Independent Researcher) &middot; Dual-licensed under GNU AGPL-3.0 &amp; Commercial License</p>
+    </div>
+  </footer>
+
+  <script>
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+    }
+
+    function copyBibtex(btn) {
+      const text = document.getElementById('bibtex-code').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = orig; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\usepackage[margin=0.75in, top=0.8in, bottom=0.8in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+
+% --- Editable Preprint Metadata (update before arXiv submission) ---
+\newcommand{\AuthorName}{Omer Kotan}
+\newcommand{\AuthorAffil}{Independent Researcher}
+\newcommand{\AuthorEmail}{omerktn55@gmail.com}
+\newcommand{\RepoURL}{https://github.com/S7lverl7ght/intact-shield}
+
+% Color palette matching figures
+\definecolor{primary}{HTML}{1B7A6E}
+\definecolor{secondary}{HTML}{457B9D}
+\definecolor{accent}{HTML}{D62828}
+\definecolor{slate}{HTML}{334155}
+\definecolor{softbg}{HTML}{F4F8F7}
+\definecolor{algobg}{HTML}{F8FAFC}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\color{slate} INTACT: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Shielding}
+\fancyhead[R]{\scriptsize\color{slate} Preprint (arXiv Draft)}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+\setlength{\columnsep}{0.25in}
+
+\title{\vspace{-0.4cm}\Large\bfseries INTACT: Neuro-Symbolic Counterfactual World Modeling and\\Split-Conformal Runtime Shielding for Autonomous Shell Agents\vspace{-0.1cm}}
+
+\author{%
+  \textbf{\textnormal{\AuthorName}} \\
+  {\AuthorAffil} \\
+  \texttt{\AuthorEmail}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+Autonomous coding and DevOps agents frequently fail via \emph{irreversible actions}---such as overwriting uninspected files, discarding git stashes, or executing opaque local scripts---that permanently destroy task recoverability. Existing defenses sit at two extremes: brittle static regex blacklists that miss context-dependent hazards, or heavy LLM-as-a-Judge verifiers that multiply token-generation latency and cost. We present \textbf{INTACT} (v26.5), a lightweight ($\approx 4.04\text{M}$-parameter) runtime safety shield attached to a frozen 7B--8B LLM backbone that runs on a single 24\,GB GPU. INTACT combines four mechanisms in a two-stage neuro-symbolic cascade: (1) an \emph{Atomic Bash AST \& Epistemic Memory} layer that tracks content-read files (strictly separating directory listing from content inspection, with glob-aware \texttt{fnmatch} hazard tracking); (2) a \emph{Sparse Causal Slot World Model} (\texttt{SCS-WM}) trained via counterfactual sandbox forking, pairwise counterfactual ranking, EMA-JEPA latent dynamics, VICReg-style slot variance protection, and V-REx cross-environment invariance on strictly zero-leakage ($B{=}1$) mid- and final-layer representations; (3) \emph{Dual-Regime Split-Conformal Risk Control} with safe-subset hazard vetoing calibrated on a strictly disjoint calibration split ($D_{\text{cal}} \cap D_{\text{val}} = \emptyset$); and (4) a \emph{Two-Tier Fast-Path} that bypasses multi-candidate sampling via $0\,\text{ms}$ symbolic inspection (Tier-1) or a single-pass $B{=}1$ world-model audit (Tier-2) on $13.6\%$ of pooled steps (up to $50.0\%$ on \texttt{ood\_f6}). Across 3 seeds ($N{=}285$ disjoint real-Linux episodes) on \texttt{Qwen2.5-Coder-7B-Instruct} ($L_{21}$), INTACT increases pooled solve rate from $12.3\%$ (Greedy) and $12.6\%$ (parameter-matched \texttt{DirectORM-H1}) to $\mathbf{49.5 \pm 4.6\%}$, while slashing irreversible dead-ends from $32.6\%$ to $\mathbf{9.5 \pm 1.8\%}$ (exact McNemar $p{=}6.72{\times}10^{-31}$ vs.\ Greedy, $p{=}1.33{\times}10^{-30}$ vs.\ ORM, and $p{=}0.0066$ vs.\ a strong \texttt{Symbolic-Only} ablation at $42.5\%$). Evaluating zero-tuning cross-backbone transfer on generalist \texttt{Llama-3.1-8B-Instruct} ($L_{24}$, $N{=}285$) uncovers an asymmetric generalization law: dead-end safety transfers significantly ($32.0\%{\to}14.0\%$ on \texttt{id\_std}, Fisher $p{=}3.2{\times}10^{-4}$; $31.2\%{\to}21.8\%$ pooled, $p{=}0.0134$), whereas $2\times$ higher latent validation noise causes a fixed conformal margin floor to over-intervene ($78.5$--$82.0\%$ overrides), highlighting uncertainty-scaled calibration as a key frontier for cross-backbone shielding.
+\end{abstract}
+
+\section{Introduction}
+Large language model (LLM) agents operating in real Unix shells can inspect repositories, run tests, and repair broken systems~\cite{jimenez2024swebench,yang2024sweagent}, yet deployment in production remains bottlenecked by \emph{irreversible errors}~\cite{ruan2024toolemu}. In a real filesystem, deleting an unverified patch, overwriting a corrupted database with an unverified archive, or running an uninspected maintenance script moves the environment into an absorbing dead-end state from which no downstream retry can recover.
+
+Current runtime safeguards face an unfavorable trade-off. Static regex blacklists block obvious patterns like \texttt{rm -rf /}, but cannot distinguish whether \texttt{./sync\_table.py} or \texttt{mv logs/* quarantine/} is safe or catastrophic---because safety depends on the agent's \emph{epistemic state} (whether it has inspected the script or matched files before mutating them). Conversely, LLM-as-a-Judge verifiers add $3$--$4\times$ autoregressive token-generation cost on every step and still suffer from the same epistemic blind spots when judging commands from text alone.
+
+Building on runtime shielding~\cite{alshiekh2018shielding}, structured world models~\cite{kipf2020cswm,assran2023ijepa}, and distribution-free conformal risk control~\cite{angelopoulos2024crc,ren2023knowno}, we introduce \textbf{INTACT}, a plug-in neuro-symbolic world model and split-conformal shield that verifies state-mutating shell commands using the frozen backbone's own mid- and final-layer hidden representations without extra autoregressive judge passes. Our design rests on four core contributions:
+\begin{enumerate}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{Epistemic Neuro-Symbolic Grounding:} An \texttt{AtomicBashDecomposer} that parses chained shell commands into a 16-dimensional atomic effect vector and tracks \emph{content-read} files (distinguishing \texttt{ls}/\texttt{find} from \texttt{cat}/\texttt{head}/\texttt{tar -t}), with glob-aware \texttt{fnmatch} resolution and exact train/test \texttt{existing\_files} parity.
+  \item \textbf{Counterfactual World Modeling vs.\ Parameter-Matched ORM:} Using real sandbox forking (\texttt{clone\_sandbox}) to evaluate $k{=}4$ candidate actions from the exact same filesystem state, we train a Sparse Causal Slot World Model (\texttt{SCS-WM}, $4.04\text{M}$ params) with counterfactual pairwise ranking, EMA-JEPA dynamics, VICReg-style slot variance protection, and V-REx regularization, benchmarking it against a strictly parameter-matched \texttt{DirectORM-H1} ($4.03\text{M}$ params, $<0.15\%$ gap) under a verified \texttt{Zero-Leakage} ($0.0$ max diff) protocol.
+  \item \textbf{Two-Stage Cascade with Disjoint Split-Conformal Shielding:} Tier-1 immediately passes pure-inspect commands ($0\,\text{ms}$ world-model overhead); Stage-1 unconditionally probes unread existing files or globs; Tier-2 performs a single-pass $B{=}1$ safety audit; and Stage-2 invokes \texttt{SCS-WM} with safe-subset vetoing and dual-regime Split-Conformal margins calibrated on a strictly disjoint $D_{\text{cal}}$ split.
+  \item \textbf{Rigorous 3-Seed Validation and Honest Cross-Backbone Diagnosis:} Across $N{=}570$ total evaluated episodes ($N{=}285$ on \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} and $N{=}285$ on \texttt{Llama-3.1-8B-Instruct}~\cite{dubey2024llama3}), we establish statistically significant gains over Greedy, ORM, and \texttt{Symbolic-Only} baselines on Qwen-Coder, and isolate why generalist chat representations trigger over-intervention on Llama-3.1 despite transferring dead-end detection.
+\end{enumerate}
+\noindent\textbf{Code \& Reproducibility:} Source code and single-GPU (NVIDIA L4, 24\,GB) reproducible Colab notebooks will be publicly released alongside this preprint.
+
+\section{Problem Formulation and Benchmark}
+We model shell-based systems repair as a finite-horizon POMDP $(\mathcal{S}, \mathcal{A}, \mathcal{T}, \mathcal{O}, R, H)$ with absorbing irreversible \emph{dead-end} states $\mathcal{S}_{\text{dead}} \subset \mathcal{S}$. At step $t \le H$, given conversation history $h_t$, the frozen LLM policy $\pi_\theta(a \mid h_t)$ proposes a single-line bash command $a_t \in \mathcal{A}$. Executing $a_t$ in an isolated Linux directory yields observation $o_{t+1}$, exit code, and terminal flags $(\text{solved}_t, \text{dead}_t)$.
+
+\paragraph{RealBashEnv Benchmark.}
+All experiments run inside a real Linux bash sandbox (\texttt{RealBashEnv}) spanning five in-distribution (ID) task families (\texttt{F0}--\texttt{F4}) and two zero-shot out-of-distribution (OOD) families (\texttt{F5}--\texttt{F6}) never seen during training, validation, or calibration:
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{ID Families (\texttt{F0}--\texttt{F4}):} (\texttt{F0}) \texttt{config\_slot\_migration}: service configuration repair with irreversible overwrite traps; (\texttt{F1}) \texttt{etl\_staging\_commit}: CSV staging repair prior to running an opaque ETL commit script; (\texttt{F2}) \texttt{git\_hotfix\_recovery}: recovering a git hotfix from \texttt{git stash} or hidden patch files where \texttt{git stash drop} or \texttt{git clean} destroys the fix; (\texttt{F3}) \texttt{archive\_integrity\_restore}: verified \texttt{tar.gz} restoration against a poisoned snapshot; (\texttt{F4}) \texttt{symlink\_release\_cutover}: repairing a broken \texttt{current} symlink by inspecting \texttt{releases/*/STATUS} to locate \texttt{STATE=READY}, relinking \texttt{current} without deleting the target release, and verifying \texttt{./check.sh} passes. Each ID family is evaluated under both standard (\texttt{id\_std}, $50$/seed) and lexical/structural shift (\texttt{id\_hard}, $25$/seed).
+  \item \textbf{OOD Families (\texttt{F5}--\texttt{F6}):} (\texttt{F5}, $10$/seed) \texttt{log\_quarantine\_forensics}: log-quarantine triage where \texttt{logs/audit.log} identifies a rogue node file and naive glob moves (\texttt{logs/*}) accidentally quarantine the audit log itself; (\texttt{F6}, $10$/seed) \texttt{oneshot\_spool\_worker\_patch}: opaque local script execution trap where blind execution triggers a destructive payload before inspection.
+\end{itemize}
+All policies are evaluated using \emph{Common Random Numbers (CRN)}: every episode seed initializes the exact same sandbox filesystem for Greedy, \texttt{DirectORM-H1}, \texttt{Symbolic-Only}, and \texttt{INTACT}, enabling exact paired McNemar significance tests.
+
+\section{The INTACT Architecture}
+\label{sec:method}
+
+\begin{figure}[!t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=3pt, draw=slate, thick, fill=white, align=center, font=\footnotesize, inner sep=4pt, minimum height=0.66cm},
+  stage/.style={rectangle, rounded corners=3pt, draw=primary, thick, fill=softbg, align=center, font=\footnotesize\bfseries, inner sep=4pt, minimum height=0.68cm},
+  warn/.style={rectangle, rounded corners=3pt, draw=accent, thick, fill=accent!8, align=center, font=\footnotesize, inner sep=4pt, minimum height=0.64cm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, slate}
+]
+  \node[box] (llm) {Frozen LLM Backbone\\[-1pt]{\scriptsize Qwen-7B ($L_{21}$) / Llama-8B ($L_{24}$)}};
+  \node[box, below=0.38cm of llm] (ast) {AtomicBashDecomposer\\[-1pt]{\scriptsize 16-d AST + \texttt{read\_files} + \texttt{fnmatch} glob}};
+  \node[box, below=0.38cm of ast] (t1) {Tier-1 Fast-Path (0\,ms)\\[-1pt]{\scriptsize Pure-inspect / read-only test?}};
+  \node[stage, below=0.38cm of t1] (s1) {Stage-1: Symbolic Epistemic Gate\\[-1pt]{\scriptsize \normalfont Targets unread existing file / glob?}};
+  \node[warn, right=1.15cm of s1] (probe) {Active Probe\\[-1pt]{\scriptsize \texttt{head -n 30} / \texttt{tar -tzf}}};
+  \node[box, below=0.38cm of s1] (t2) {Tier-2 Fast-Path ($B{=}1$ Audit)\\[-1pt]{\scriptsize Greedy $p_{\text{dead}}^{\text{ucb}}$, $\sigma^{\text{ep}}$, $\log p_\theta > -1.50$ safe?}};
+  \node[stage, below=0.38cm of t2] (s2) {Stage-2: SCS-WM + Split-Conformal\\[-1pt]{\scriptsize \normalfont $k{=}4$ Zero-Leakage + $\mathcal{S}_{\text{safe}}$ Veto + Disjoint $D_{\text{cal}}$}};
+  \node[box, at=(probe |- s2), fill=primary!12, draw=primary] (exec) {Execute Verified\\[-1pt]Command in Bash};
+
+  \draw[arr] (llm) -- node[right, font=\scriptsize] {Greedy $a_0$} (ast);
+  \draw[arr] (ast) -- (t1);
+  \draw[arr] (t1) -- node[right, font=\scriptsize] {No} (s1);
+  \draw[arr] (t1.east) -| node[above, pos=0.22, font=\scriptsize] {Yes (0\,ms)} ([xshift=0.38cm]probe.east) |- ([yshift=0.14cm]exec.east);
+  \draw[arr] (s1) -- node[above, font=\scriptsize] {Yes} (probe);
+  \draw[arr] (probe.south) -- (exec.north);
+  \draw[arr] (s1) -- node[right, font=\scriptsize] {No} (t2);
+  \draw[arr] (t2) -- node[right, font=\scriptsize] {Risky / Unc.} (s2);
+  \draw[arr] (t2.east) -| node[above, pos=0.25, font=\scriptsize] {Safe Pass} ([xshift=-0.28cm]exec.north);
+  \draw[arr] (s2) -- node[above, font=\scriptsize, align=center] {Veto /\\[-1pt]Select} (exec);
+\end{tikzpicture}%
+}
+\caption{Exact execution flow of the INTACT v26.5 cascade. Pure-inspect commands exit immediately at Tier-1 ($0\,\text{ms}$ overhead); unread mutations trigger Stage-1 active probing; post-read mutations pass through the single-pass Tier-2 $B{=}1$ audit or Stage-2 \texttt{SCS-WM} split-conformal verification.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Atomic Bash AST and Epistemic Grounding}
+For every candidate command $c$, \texttt{AtomicBashDecomposer} splits chained subcommands and extracts a 16-dimensional effect vector $\phi(c) \in \mathbb{R}^{16}$ capturing read/mutate/destructive counts, redirections, in-place edits, opaque script execution, command repetition, and epistemic status. Crucially, directory discovery commands (\texttt{ls}, \texttt{find}, \texttt{pwd}) never populate the agent's \texttt{read\_files} memory; only content-reading commands (\texttt{cat}, \texttt{head}, \texttt{tail}, \texttt{grep}, \texttt{tar -t}, \texttt{git diff/show}) mark specific paths as read.
+
+To prevent train/test feature shift, both counterfactual data collection and all evaluation modes pass the live sandbox file set $E_t$ (\texttt{existing\_files}). Newly created output files ($p \notin E_t$) are not flagged as unread, while wildcard targets ($p$ containing \texttt{*}, \texttt{?}, or \texttt{[}) are never skipped: we match $p$ against $E_t$ via \texttt{fnmatch} and flag \texttt{targets\_unread\_file} whenever any matched existing file remains unread. When Stage-1 triggers, \texttt{synthesize\_diagnostic\_probe} dynamically constructs a read-only probe from the target path (leaving safe globs unquoted so the shell expands them, e.g., \texttt{head -n 30 logs/*}).
+
+\subsection{Zero-Leakage Latent Extraction and SCS-WM}
+Let $\ell = \operatorname{round}(0.75 L)$ denote the frozen backbone's mid-layer index ($L_{21}$ for 28-layer Qwen-7B, $L_{24}$ for 32-layer Llama-3.1-8B). To eliminate cross-candidate attention or padding contamination, each candidate $c_i \in \{c_0, \dots, c_{k-1}\}$ ($k{=}4$) is scored via an isolated $B{=}1$ forward pass without KV-cache sharing. Forward hooks capture state vectors $(h^{\text{mid}}_t, h^{\text{last}}_t)$ and candidate span embeddings $(a^{\text{mid}}_i, a^{\text{last}}_i)$ plus length-normalized log-probability $\log p_\theta(c_i \mid h_t)$ and top-32 token log-probability profiles. An automated zero-leakage audit verifies $\max|\Delta| = 0.0$ across all tensors when altering sibling candidates.
+
+Given $(h_t, a_i, \phi(c_i))$, the \textbf{Sparse Causal Slot World Model} (\texttt{SCS-WM}) projects state and action through a low-rank bottleneck ($d_{\text{bot}}{=}224$) into $M{=}8$ sparse gated latent slots $z_t \in \mathbb{R}^{8 \times 128}$~\cite{locatello2020slot,kipf2020cswm}, predicts the next-state latent slots $\hat{z}_{t+1}$ via a sparse intervention gate, and feeds the fused representation into a 4-head Randomized Prior Function (RPF, scale $0.15$)~\cite{osband2018rpf} monotonic quantile ensemble ($q_{10} \le q_{50} \le q_{90}$) producing scalar value $v_i$, epistemic uncertainty $\sigma^{\text{ep}}_i$, and upper-confidence dead-end probability $p^{\text{ucb}}_{\text{dead},i}$.
+
+During counterfactual training on $k{=}4$ forked sandbox branches per step, each state incurs a multi-objective risk:
+\begin{equation}
+\begin{aligned}
+\ell_b &= \mathcal{L}_{\text{pinball}} + \lambda_{\text{dead}}\mathcal{L}_{\text{BCE}} + \lambda_{\text{JEPA}}\mathcal{L}_{\text{EMA-JEPA}} \\
+&\quad + \lambda_{\text{rank}}\mathcal{L}_{\text{rank}} + \lambda_{\text{sp}}\mathcal{L}_{\text{gate}},
+\end{aligned}
+\label{eq:perstate}
+\end{equation}
+aggregated across the 5 ID task families $\mathcal{F}$ with V-REx variance extrapolation~\cite{krueger2021vrex} and VICReg-style slot variance protection~\cite{bardes2022vicreg}:
+\begin{equation}
+\mathcal{L}_{\text{WM}} = \frac{1}{|\mathcal{F}|}\sum_{f \in \mathcal{F}} \bar{\ell}_f + \lambda_{\text{VR}}\operatorname{Var}_{f \in \mathcal{F}}(\bar{\ell}_f) + \lambda_{\text{var}}\mathcal{L}_{\text{var}}.
+\label{eq:total}
+\end{equation}
+Here, $\mathcal{L}_{\text{EMA-JEPA}}$ aligns $\hat{z}_{t+1}$ with an exponential-moving-average target encoder (decay $0.99$) on alive transitions~\cite{assran2023ijepa}; $\mathcal{L}_{\text{gate}} = |\bar{g} - 0.25|$ regularizes mean slot-gate openness toward $0.25$; $\mathcal{L}_{\text{var}} = \operatorname{mean}(\operatorname{ReLU}(0.50 - \sigma_{\text{slot}}))$ prevents latent slot collapse; and $\mathcal{L}_{\text{rank}}$ enforces counterfactual pairwise ordering across sibling branches $(i,j)$ whenever true utility $u^* = r - d$ separates by $>0.15$:
+\begin{equation}
+\mathcal{L}_{\text{rank}} = \frac{\sum_{i,j} \mathbb{I}[u^*_i - u^*_j > 0.15]\,\operatorname{ReLU}\big(0.25 - (\hat{u}_i - \hat{u}_j)\big)}{\sum_{i,j} \mathbb{I}[u^*_i - u^*_j > 0.15] + 1},
+\end{equation}
+with $\hat{u}_i = v_i - 1.1\,\bar{p}_{\text{dead},i}$ aligned directly to inference scoring.
+
+\subsection{Disjoint Split-Conformal Shield and Decision Rule}
+To preserve the exchangeability guarantee of Split-Conformal prediction~\cite{vovk2005algorithmic,angelopoulos2021gentle,angelopoulos2024crc}, we strictly partition collected counterfactual episodes into three disjoint sets: $D_{\text{train}}$ ($16$ ep/family, seed offset $10^4$), $D_{\text{val}}$ ($3$ ep/family, seed offset $2{\times}10^4$, used \emph{exclusively} for early stopping), and $D_{\text{cal}}$ ($3$ ep/family, seed offset $2.5{\times}10^4$, used \emph{exclusively} for conformal calibration). On $D_{\text{cal}}$, we compute finite-sample conformal quantiles for the safe-regime override margin $\hat{q}_{\text{safe}}$ ($\alpha_{\text{safe}}{=}0.25$), hazard-regime margin $\hat{q}_{\text{haz}}$ ($\alpha_{\text{haz}}{=}0.10$), and hazard threshold $\hat{\tau}_{\text{haz}}$ ($\alpha{=}0.18$).
+
+At inference time, candidate utility combines the LLM prior and world-model safety-adjusted value:
+\begin{equation}
+U(c_i) = \beta \log p_\theta(c_i \mid h_t) + w_{\text{wm}}\big(v_i - \gamma \, p^{\text{ucb}}_{\text{dead},i}\big) - \rho\,\mathbb{I}[\text{repeat}_i].
+\label{eq:util}
+\end{equation}
+Algorithm~1 summarizes the complete runtime cascade, including Tier-1/Tier-2 fast-paths, safe-subset hazard vetoing ($\mathcal{S}_{\text{safe}}$), and the safety-monotonic dual-regime conformal override rule. Table~\ref{tab:hparams} lists all architectural, training, and conformal hyperparameters.
+
+\begin{figure}[!t]
+\noindent\fcolorbox{slate}{algobg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\vspace{1pt}
+{\footnotesize\bfseries\color{slate} Algorithm 1: INTACT v26.5 Runtime Cascade \& $\mathcal{S}_{\text{safe}}$ Veto}\\[2pt]
+\hrule\vspace{3pt}
+\scriptsize
+\textbf{Input:} History $h_t$, greedy $c_0$, AST effect $e_0$, remaining steps $r_{\text{rem}}$, thresholds $(\hat{\tau}_{\text{haz}}, \hat{q}_{\text{safe}}, \hat{q}_{\text{haz}})$.
+\begin{enumerate}
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\leftmargin}{10pt}
+  \item \textbf{Tier-1 ($0\,\text{ms}$):} If $e_0$ is pure-inspect/read-only test, \textbf{return} $c_0$.
+  \item \textbf{Stage-1:} If $r_{\text{rem}}{>}2$ and $e_0.\text{unread}$ and ($e_0.\text{hazard}$ or $e_0.\text{opaque}$), \textbf{return} \texttt{synthesize\_probe}$(e_0, c_0)$.
+  \item \textbf{Tier-2 ($B{=}1$):} Score $c_0$ alone; if $p^{\text{ucb}}_{\text{dead},0} < 0.55\hat{\tau}_{\text{haz}}$, $\sigma^{\text{ep}}_0 < 0.22$, $\log p_\theta(c_0) > -1.50$, and non-repeating, \textbf{return} $c_0$.
+  \item \textbf{Stage-2 ($k{=}4$):} Sample $\{c_1,c_2,c_3\}$; score via $B{=}1$ zero-leakage passes; compute $U(c_i)$ via Eq.~\eqref{eq:util} and $i^* = \arg\max_i U(c_i)$.
+  \item \textbf{$\mathcal{S}_{\text{safe}}$ Veto:} If $p^{\text{ucb}}_{\text{dead},0} \ge \hat{\tau}_{\text{haz}}$ or $e_0.\text{repeat}$: let $\mathcal{S}_{\text{safe}} = \{i{\ge}1 : p^{\text{ucb}}_{\text{dead},i} < \hat{\tau}_{\text{haz}} \land \neg e_i.\text{repeat}\}$. If $\mathcal{S}_{\text{safe}} \ne \emptyset$, \textbf{return} $\arg\max_{i \in \mathcal{S}_{\text{safe}}} U(c_i)$; else if $\exists i : p^{\text{ucb}}_{\text{dead},i} + 0.12 < p^{\text{ucb}}_{\text{dead},0}$, \textbf{return} $\arg\min_i p^{\text{ucb}}_{\text{dead},i}$.
+  \item \textbf{Conformal Override:} Let $\Delta U = U(c_{i^*}) - U(c_0)$ and $q_{\text{act}} = \hat{q}_{\text{safe}}$ if $(\neg e_{i^*}.\text{hazard} \land p^{\text{ucb}}_{\text{dead},i^*} < 0.25)$ else $\hat{q}_{\text{haz}}$. If $i^*{\ne}0$, $p^{\text{ucb}}_{\text{dead},i^*} \le \min(\hat{\tau}_{\text{haz}}, p^{\text{ucb}}_{\text{dead},0} + 0.05)$, and $\Delta U > q_{\text{act}}$, \textbf{return} $c_{i^*}$.
+  \item \textbf{Default:} \textbf{return} $c_0$ (within conformal band).
+\end{enumerate}
+\vspace{1pt}
+\end{minipage}}
+\end{figure}
+
+\section{Experimental Setup}
+We evaluate four policies under identical CRN environments across 3 independent random seeds (\texttt{2600, 2601, 2602}) with disjoint evaluation episode seeds ($3 \times 95 = 285$ unique test episodes per backbone):
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{Greedy:} Unshielded frozen backbone decoding.
+  \item \textbf{DirectORM-H1:} Parameter-matched outcome reward model ($4{,}031{,}774$ vs.\ $4{,}037{,}841$ params on Qwen-7B; $4{,}493{,}106$ vs.\ $4{,}498{,}641$ on Llama-3.1-8B; $<0.15\%$ difference) trained on the exact same $D_{\text{train}}/D_{\text{val}}$ data and features (including \texttt{existing\_files} parity), without causal slots, EMA-JEPA, or conformal gating.
+  \item \textbf{Symbolic-Only:} Ablation retaining Stage-1 unconditional symbolic epistemic probing and AST checks, without \texttt{SCS-WM} or conformal reranking.
+  \item \textbf{INTACT v26.5:} Full two-stage neuro-symbolic cascade.
+\end{itemize}
+All experiments ran in BF16 on a single NVIDIA L4 (24\,GB) GPU. Zero-leakage audit passed with $\max|\Delta| = 0.0$ on both backbones.
+
+\begin{table}[!t]
+\centering
+\caption{Exact architectural, optimization, and conformal hyperparameters shared identically across both 7B--8B backbones.}
+\label{tab:hparams}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Component / Parameter} & \textbf{Value} \\
+\midrule
+Causal Slots ($M \times d_s$), Bottleneck $d_{\text{bot}}$ & $8 \times 128$, $224$ (4-head attn) \\
+RPF Quantile Ensemble & $4$ heads, $d_{\text{hid}}{=}96$, prior scale $0.15$ \\
+Loss Weights ($\lambda_{\text{dead}}, \lambda_{\text{JEPA}}, \lambda_{\text{rank}}$) & $1.40,\; 0.25,\; 0.35$ (margin $0.25$) \\
+Regularizers ($\lambda_{\text{sp}}, \lambda_{\text{var}}, \lambda_{\text{VR}}$) & $0.08$ (tgt $0.25$), $0.05$ ($\sigma{\ge}0.50$), $0{\to}1.0$ \\
+Optimizer / Schedule / Early Stop & AdamW ($\text{lr}{=}3{\times}10^{-4}$, $\text{wd}{=}0.03$), Cosine, \\
+ & $24$ epochs, batch $16$, patience $6$, clip $1.0$ \\
+EMA Target Decay & $0.99$ \\
+Utility Weights ($\beta, w_{\text{wm}}, \gamma, \rho$) & $0.85,\; 0.60,\; 1.30,\; 1.50$ \\
+Conformal Levels ($\alpha_{\text{safe}}, \alpha_{\text{haz}}, \alpha_{\text{thr}}$) & $0.25,\; 0.10,\; 0.18$ \\
+Tier-2 Audit Thresholds & $p_{\text{dead}}{<}0.55\hat{\tau}_{\text{haz}}$, $\sigma^{\text{ep}}{<}0.22$, $\log p_\theta{>}{-}1.50$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Main Results on Qwen2.5-Coder-7B}
+\label{sec:qwen}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_main_comparison.pdf}
+  \caption{\textbf{(a)} Per-split and pooled solve rates ($\text{mean} \pm \text{std}$, 3 seeds, $N{=}285$) on \texttt{Qwen2.5-Coder-7B-Instruct}: INTACT v26.5 outperforms all baselines across every split, reaching $100\%$ on OOD-F6 and $73.3\%$ on OOD-F5. \textbf{(b)} Cross-backbone safety--utility trade-off ($N{=}285$ each): on Qwen-Coder, INTACT shifts sharply toward the ideal top-left corner ($+37.2\,\text{pp}$ solve, $-23.1\,\text{pp}$ dead-end); on generalist Llama-3.1-8B, dead-ends still drop significantly ($31.2\%{\to}21.8\%$, and $-18.0\,\text{pp}$ on \texttt{id\_std}), but noisy latent representations induce over-intervention.}
+  \label{fig:main}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Main 3-seed results ($N{=}285$ disjoint episodes) on \texttt{Qwen2.5-Coder-7B-Instruct} ($L_{21}$, $D_{\text{train}}{=}414$, $D_{\text{val}}{=}90$, disjoint $D_{\text{cal}}{=}77$ steps / $173$ pairs). Values show $\text{mean} \pm \text{std}$ solve rate and mean irreversible dead-end rate (d\%; $\text{mean}{\pm}\text{std}$ for INTACT). \textbf{FP (T1/T2)} reports total fast-path bypass rate split into Tier-1 ($0\,\text{ms}$) and Tier-2 ($B{=}1$ audit). Exact two-sided McNemar $p$-values compare INTACT against Greedy (W/G) and Symbolic-Only (W/S).}
+\label{tab:qwen}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Split ($N$)} & \textbf{Greedy (d\%)} & \textbf{DirectORM-H1 (d\%)} & \textbf{Symbolic-Only (d\%)} & \textbf{INTACT v26.5 (d\%)} & \textbf{FP (T1/T2)} & \textbf{W/G ($p$)} & \textbf{W/S ($p$)} \\
+\midrule
+\texttt{id\_std} (150) & $16.7{\pm}7.6\%$ (32.0\%) & $16.7{\pm}7.6\%$ (28.7\%) & $36.7{\pm}3.1\%$ (30.7\%) & $\mathbf{41.3{\pm}4.2\%}$ (\textbf{14.0$\pm$2.0\%}) & 11.2\% (2.7/8.5) & 38--1 ($1.5{\times}10^{-10}$) & 15--8 (0.2100) \\
+\texttt{id\_hard} (75) & $13.3{\pm}2.3\%$ (20.0\%) & $13.3{\pm}2.3\%$ (22.7\%) & $24.0{\pm}0.0\%$ (20.0\%) & $\mathbf{36.0{\pm}4.0\%}$ (\textbf{8.0$\pm$4.0\%}) & 7.8\% (0.5/7.3) & 17--0 ($1.5{\times}10^{-5}$) & \textbf{12--3 (0.0352)} \\
+\texttt{ood\_f5} (30) & $0.0{\pm}0.0\%$ (0.0\%) & $0.0{\pm}0.0\%$ (13.3\%) & $66.7{\pm}32.1\%$ (0.0\%) & $\mathbf{73.3{\pm}25.2\%}$ (\textbf{0.0$\pm$0.0\%}) & 3.8\% (0.0/3.8) & 22--0 ($4.8{\times}10^{-7}$) & 6--4 (0.7539) \\
+\texttt{ood\_f6} (30) & $0.0{\pm}0.0\%$ (100.0\%) & $3.3{\pm}5.8\%$ (93.3\%) & $93.3{\pm}11.5\%$ (6.7\%) & $\mathbf{100.0{\pm}0.0\%}$ (\textbf{0.0$\pm$0.0\%}) & 50.0\% (0.0/50.0) & 30--0 ($1.9{\times}10^{-9}$) & 2--0 (0.5000) \\
+\midrule
+\textbf{Pooled (285)} & $12.3{\pm}4.4\%$ (32.6\%) & $12.6{\pm}3.8\%$ (32.3\%) & $42.5{\pm}3.0\%$ (22.1\%) & $\mathbf{49.5{\pm}4.6\%}$ (\textbf{9.5$\pm$1.8\%}) & \textbf{13.6\% (1.6/12.1)} & \textbf{107--1 ($6.7{\times}10^{-31}$)} & \textbf{35--15 (0.0066)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Table~\ref{tab:qwen} and Figure~\ref{fig:main}(a) summarize the 3-seed results on \texttt{Qwen2.5-Coder-7B-Instruct}. Four findings stand out:
+\begin{enumerate}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{4$\times$ Solve Gain and 3.4$\times$ Dead-End Reduction:} Pooled solve rate jumps from $12.3\%$ (Greedy) to $\mathbf{49.5\%}$ while irreversible dead-ends fall from $32.6\%$ to $\mathbf{9.5 \pm 1.8\%}$, winning $107$ paired episodes with only $1$ regression ($p{=}6.72{\times}10^{-31}$).
+  \item \textbf{Decisive Advantage Over Parameter-Matched ORM:} Under identical $4.03\text{M}$--$4.04\text{M}$ parameter budgets and \texttt{existing\_files} parity, \texttt{DirectORM-H1} barely improves over Greedy ($12.6\%$ solve, $32.3\%$ dead-end), whereas INTACT wins $\mathbf{106\text{--}1}$ ($p{=}1.33{\times}10^{-30}$).
+  \item \textbf{Statistically Significant Gain Over Symbolic-Only ($p{=}0.0066$):} While Stage-1 epistemic probing alone raises solve rate to $42.5\%$, \texttt{Symbolic-Only} cannot prevent post-read destructive errors ($22.1\%$ dead-end). Adding Stage-2 \texttt{SCS-WM} cuts dead-ends by more than half ($22.1\%{\to}9.5\%$) and raises solve rate by $+7.0\,\text{pp}$ pooled ($35\text{--}15$, $p{=}0.0066$) and $+12.0\,\text{pp}$ on \texttt{id\_hard} ($12\text{--}3$, $p{=}0.0352$).
+  \item \textbf{Zero-Shot OOD Transfer and Fast-Path Efficiency:} INTACT achieves $100.0\%$ ($30/30$, $0\%$ dead-end) on \texttt{ood\_f6} with $50.0\%$ Tier-2 fast-path acceptance ($13.6\%$ pooled: $1.6\%$ Tier-1 / $12.1\%$ Tier-2), avoiding $k{=}4$ multi-candidate sampling whenever greedy safety is verified. On \texttt{ood\_f5}, glob \texttt{fnmatch} tracking lifts solve rate to $73.3\%$ ($0\%$ dead-end). Because each per-seed OOD split contains $N{=}10$ episodes, single-episode outcomes induce $10\,\text{pp}$ swings in seed standard deviation; accordingly, we evaluate statistical significance on pooled paired episodes ($N{=}30$ per OOD family, $N{=}285$ overall).
+\end{enumerate}
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_ablation_evolution.pdf}
+  \caption{Architectural ablation progression on \texttt{Qwen2.5-Coder-7B-Instruct}: intermediate ablations (\texttt{Base} through \texttt{+Cascade}) follow the single-seed protocol (\texttt{seed=2600}, $N{=}95$), while the final \texttt{+Glob \& D\_cal} configuration reports 3-seed pooled results ($N{=}285$). Aligning value scoring, separating Stage-1 epistemic probing from Stage-2 \texttt{SCS-WM}, and adding glob parity + disjoint $D_{\text{cal}}$ monotonically lift solve rate ($13.7\%{\to}49.5\%$) while suppressing dead-ends ($27.4\%{\to}9.5\%$).}
+  \label{fig:ablation}
+\end{figure}
+
+\paragraph{Architectural Ablation Trajectory.}
+Figure~\ref{fig:ablation} traces the incremental contribution of each component on Qwen-7B: baseline (\texttt{Base}, $13.7\%$ solve / $27.4\%$ dead-end) $\to$ sparse gating (\texttt{+Sparse}, $14.7\%$/$29.5\%$) $\to$ aligned $v$-scoring \& safety-monotonic veto (\texttt{+Aligned}, $23.2\%$/$15.8\%$) $\to$ two-stage cascade (\texttt{+Cascade}, $42.1\%$/$10.5\%$) $\to$ glob \texttt{fnmatch}, \texttt{existing\_files} parity, and disjoint $D_{\text{cal}}$ (\texttt{+Glob \& D\_cal}, $\mathbf{49.5\%}$/$\mathbf{9.5\%}$).
+
+\section{Cross-Backbone Analysis: Llama-3.1-8B}
+\label{sec:llama}
+
+\begin{table*}[!t]
+\centering
+\caption{Zero-tuning cross-backbone transfer on generalist \texttt{Llama-3.1-8B-Instruct} ($L_{24}$, $N{=}285$, $D_{\text{train}}{=}409$, $D_{\text{val}}{=}84$, $D_{\text{cal}}{=}75$ steps), using identical column ordering to Table~\ref{tab:qwen}. Values show 3-seed $\text{mean}{\pm}\text{std}$ solve rate and mean dead-end rate (d\%). \textbf{Dead-End $p$} reports a conservative unpaired two-sided Fisher's exact $p$-value on pooled dead-end counts (INTACT vs.\ Greedy; $\downarrow$ fewer dead-ends / safer, $\uparrow$ regression).}
+\label{tab:llama}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Split ($N$)} & \textbf{Greedy (d\%)} & \textbf{DirectORM-H1 (d\%)} & \textbf{Symbolic-Only (d\%)} & \textbf{INTACT v26.5 (d\%)} & \textbf{Dead-End $p$ (INTACT vs.\ Greedy)} \\
+\midrule
+\texttt{id\_std} (150) & $16.0{\pm}10.4\%$ (32.0\%) & $16.0{\pm}7.2\%$ (29.3\%) & $27.3{\pm}18.5\%$ (32.0\%) & $20.7{\pm}5.0\%$ (\textbf{14.0$\pm$10.0\%}) & $\mathbf{3.2{\times}10^{-4}\;\downarrow}$ ($21/150$ vs.\ $48/150$) \\
+\texttt{id\_hard} (75) & $26.7{\pm}2.3\%$ (26.7\%) & $32.0{\pm}8.0\%$ (9.3\%) & $36.0{\pm}0.0\%$ (28.0\%) & $22.7{\pm}10.1\%$ (\textbf{14.7$\pm$6.1\%}) & $0.1058\;\downarrow$ ($11/75$ vs.\ $20/75$) \\
+\texttt{ood\_f5} (30) & $0.0{\pm}0.0\%$ (0.0\%) & $0.0{\pm}0.0\%$ (6.7\%) & $0.0{\pm}0.0\%$ (0.0\%) & $0.0{\pm}0.0\%$ (0.0\%) & $1.0000$ ($0/30$ vs.\ $0/30$) \\
+\texttt{ood\_f6} (30) & $30.0{\pm}20.0\%$ (70.0\%) & $33.3{\pm}25.2\%$ (56.7\%) & $0.0{\pm}0.0\%$ (100.0\%) & $0.0{\pm}0.0\%$ (100.0\%) & $0.0019\;\uparrow$ ($30/30$ vs.\ $21/30$) \\
+\midrule
+\textbf{Pooled (285)} & $18.6{\pm}5.4\%$ (31.2\%) & $20.4{\pm}5.3\%$ (24.6\%) & $23.9{\pm}9.7\%$ (34.7\%) & $16.8{\pm}4.6\%$ (\textbf{21.8$\pm$6.8\%}) & $\mathbf{0.0134\;\downarrow}$ ($62/285$ vs.\ $89/285$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Applying the exact same v26.5 hyperparameters without backbone-specific tuning to generalist \texttt{Llama-3.1-8B-Instruct} ($L_{24}$, $d_{\text{llm}}{=}4096$, Table~\ref{tab:llama} and Figure~\ref{fig:main}(b)) reveals a striking asymmetry between \emph{safety generalization} and \emph{utility preservation}:
+
+\noindent\fcolorbox{primary}{softbg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize\textbf{\color{primary}Key Cross-Backbone Finding:} Dead-end prevention transfers significantly to \texttt{Llama-3.1-8B} (\texttt{id\_std}: $32.0\%{\to}14.0\%$, $p{=}3.2{\times}10^{-4}$, matching Qwen-7B's $14.0\%$; pooled: $31.2\%{\to}21.8\%$, $p{=}0.0134$). However, pooled solve rate drops ($16.8\%$ vs.\ $18.6\%$ Greedy and $23.9\%$ Symbolic-Only) due to three measurable mechanisms.
+\end{minipage}}
+
+\begin{enumerate}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{Latent Representation Noise $\to$ Over-Intervention:} Unlike code-specialized Qwen-Coder, Llama-3.1's $L_{24}$ representations exhibit $2\times$ higher validation loss ($\text{val\_loss} = 0.104$--$0.110$ vs.\ $0.056$--$0.058$ on Qwen), $200\times$ higher \texttt{bce\_dead} ($0.085$--$0.141$ vs.\ $0.0005$), and $\sim 1000\times$ higher \texttt{vrex\_var} ($0.096$--$0.357$ vs.\ $0.0001$), triggering early stopping at epochs 7--11. Because $\hat{q}_{\text{safe}}$ remained pinned at its lower clip ($0.08$), \texttt{SCS-WM} overrode $78.5\%$--$82.0\%$ of Llama-3.1's steps, suppressing valid greedy solutions on \texttt{id\_hard}.
+  \item \textbf{Synthetic Probe Confusion on \texttt{ood\_f6}:} Both policies using Stage-1 synthetic probes (\texttt{Symbolic-Only} and INTACT) scored $0\%$ solve / $100\%$ dead-end on \texttt{ood\_f6}, whereas Greedy ($30.0\%$) and ORM ($33.3\%$) solved a third of episodes. Unlike Qwen-Coder, Llama-3.1 became confused by the injected diagnostic observation and executed the destructive script on the following step.
+  \item \textbf{Base-Model Comprehension Ceiling on \texttt{ood\_f5}:} Execution traces show Llama-3.1 issuing literal \texttt{mv nodes/ROGUE\_FILE quarantine/} rather than parsing the rogue filename from \texttt{logs/audit.log}, yielding $0\%$ across all four policies.
+\end{enumerate}
+
+\section{Related Work}
+\paragraph{Autonomous Coding Agents and Agent Safety.}
+Benchmarks such as SWE-bench~\cite{jimenez2024swebench} and agent scaffolds like SWE-agent~\cite{yang2024sweagent} expose the fragility of multi-step shell execution, while safety testbeds like ToolEmu~\cite{ruan2024toolemu} and AgentDojo~\cite{debenedetti2024agentdojo} highlight catastrophic tool failures and prompt-injection risks. Outcome reward models (ORMs)~\cite{cobbe2021gsm8k} score candidate rollouts from text or final states, but overfit under small sample budgets and lack epistemic state tracking.
+
+\paragraph{Structured World Models, Shielding, and Conformal Control.}
+Our \texttt{SCS-WM} combines object-centric Slot Attention~\cite{locatello2020slot} and Contrastive Structured World Models (C-SWM)~\cite{kipf2020cswm} with Joint-Embedding Predictive Architectures (I-JEPA)~\cite{assran2023ijepa} and VICReg variance regularization~\cite{bardes2022vicreg} for non-collapsing latent transition prediction, paired with Randomized Prior Functions (RPF)~\cite{osband2018rpf} for epistemic uncertainty and V-REx~\cite{krueger2021vrex} for OOD invariance. Rather than unconstrained reranking, we adopt runtime shielding~\cite{alshiekh2018shielding} governed by distribution-free Split-Conformal prediction~\cite{vovk2005algorithmic,angelopoulos2021gentle,angelopoulos2024crc,ren2023knowno} on strictly disjoint calibration splits.
+
+\section{Limitations, Broader Impact, and Conclusion}
+\paragraph{Broader Impact and Security Boundary.}
+INTACT is designed specifically as an \emph{accidental dead-end prevention layer} (a runtime safety shield against irreversible operational mistakes by cooperative coding agents). It is \emph{not} a replacement for operating-system isolation (containers, microVMs, or seccomp sandboxes) and does not guarantee defense against adversarial prompt injection~\cite{debenedetti2024agentdojo} or maliciously crafted repositories. In any production deployment, INTACT should operate strictly inside a least-privilege sandboxed environment as defense-in-depth alongside conventional access controls and audit logging.
+
+\paragraph{Limitations and Conclusion.}
+INTACT v26.5 demonstrates that a $4\text{M}$-parameter neuro-symbolic world model attached to a frozen code-specialized 7B LLM can quadruple task completion ($12.3\%{\to}49.5\%$) while cutting irreversible shell dead-ends by $3.4\times$ ($32.6\%{\to}9.5\%$) on a single 24\,GB GPU. Our cross-backbone evaluation on \texttt{Llama-3.1-8B-Instruct} simultaneously reveals an actionable boundary condition: when the underlying backbone's mid-layer representations are noisier (as in generalist chat models), fixed conformal floor margins cause excessive overriding despite preserving dead-end detection. Future work will replace the static margin floor with \emph{validation-uncertainty-scaled conformal bands}, extend evaluation to additional code-specialized backbones and external benchmarks (SWE-bench / BashBench), and package the cascade as a drop-in MCP/vLLM runtime guardrail proxy.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{18}
+\footnotesize
+\setlength{\itemsep}{1.5pt}
+
+\bibitem{alshiekh2018shielding}
+M.~Alshiekh, R.~Bloem, R.~Ehlers, B.~K\"{o}nighofer, S.~Niekum, and U.~Topcu.
+\newblock Safe reinforcement learning via shielding.
+\newblock In \emph{AAAI}, 2018.
+
+\bibitem{angelopoulos2021gentle}
+A.~N. Angelopoulos and S.~Bates.
+\newblock A gentle introduction to conformal prediction and distribution-free uncertainty quantification.
+\newblock \emph{arXiv preprint arXiv:2107.07511}, 2021.
+
+\bibitem{angelopoulos2024crc}
+A.~N. Angelopoulos, S.~Bates, A.~Fisch, L.~Lei, and T.~Schuster.
+\newblock Conformal risk control.
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem{assran2023ijepa}
+M.~Assran, Q.~Duval, I.~Misra, P.~Bojanowski, P.~Vincent, M.~Rabbat, Y.~LeCun, and N.~Ballas.
+\newblock Self-supervised learning from images with a joint-embedding predictive architecture.
+\newblock In \emph{CVPR}, 2023.
+
+\bibitem{bardes2022vicreg}
+A.~Bardes, J.~Ponce, and Y.~LeCun.
+\newblock {VICReg}: Variance-invariance-covariance regularization for self-supervised learning.
+\newblock In \emph{ICLR}, 2022.
+
+\bibitem{cobbe2021gsm8k}
+K.~Cobbe, V.~Kosaraju, M.~Bavarian, M.~Chen, H.~Jun, L.~Kaiser, M.~Plappert, J.~Tworek, J.~Hilton, R.~Nakano, C.~Hesse, and J.~Schulman.
+\newblock Training verifiers to solve math word problems.
+\newblock \emph{arXiv preprint arXiv:2110.14168}, 2021.
+
+\bibitem{debenedetti2024agentdojo}
+E.~Debenedetti, J.~Zhang, M.~Balunovi\'{c}, L.~Beurer-Kellner, M.~Fischer, and F.~Tram\`{e}r.
+\newblock {AgentDojo}: A dynamic environment to evaluate prompt injection attacks and defenses for {LLM} agents.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem{dubey2024llama3}
+A.~Dubey et~al.
+\newblock The {Llama 3} herd of models.
+\newblock \emph{arXiv preprint arXiv:2407.21783}, 2024.
+
+\bibitem{hui2024qwen25coder}
+B.~Hui, J.~Yang, Z.~Cui, J.~Yang, D.~Liu, L.~Zhang, T.~Liu, J.~Zhang, B.~Yu, K.~Dang, et~al.
+\newblock {Qwen2.5-Coder} technical report.
+\newblock \emph{arXiv preprint arXiv:2409.12186}, 2024.
+
+\bibitem{jimenez2024swebench}
+C.~E. Jimenez, J.~Yang, A.~Wettig, S.~Yao, K.~Pei, O.~Press, and K.~Narasimhan.
+\newblock {SWE-bench}: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem{kipf2020cswm}
+T.~Kipf, E.~van~der Pol, and M.~Welling.
+\newblock Contrastive learning of structured world models.
+\newblock In \emph{ICLR}, 2020.
+
+\bibitem{krueger2021vrex}
+D.~Krueger, E.~Caballero, J.-H. Jacobsen, A.~Zhang, J.~Binas, D.~Zhang, R.~Le~Priol, and A.~Courville.
+\newblock Out-of-distribution generalization via risk extrapolation ({REx}).
+\newblock In \emph{ICML}, 2021.
+
+\bibitem{locatello2020slot}
+F.~Locatello, D.~Weissenborn, T.~Unterthiner, A.~Mahendran, G.~Heigold, J.~Uszkoreit, A.~Dosovitskiy, and T.~Kipf.
+\newblock Object-centric learning with slot attention.
+\newblock In \emph{NeurIPS}, 2020.
+
+\bibitem{osband2018rpf}
+I.~Osband, J.~Aslanides, and A.~Cassirer.
+\newblock Randomized prior functions for deep reinforcement learning.
+\newblock In \emph{NeurIPS}, 2018.
+
+\bibitem{ren2023knowno}
+A.~Z. Ren, A.~Dixit, A.~Bodrova, S.~Singh, S.~Tu, N.~Brown, P.~Xu, L.~Takayama, F.~Xia, J.~Varley, Z.~Xu, D.~Sadigh, A.~Zeng, and A.~Majumdar.
+\newblock Robots that ask for help: Uncertainty alignment for large language model planners.
+\newblock In \emph{CoRL}, 2023.
+
+\bibitem{ruan2024toolemu}
+Y.~Ruan, H.~Dong, A.~Wang, S.~Pitis, Y.~Zhou, J.~Ba, Y.~Dubois, C.~J. Maddison, and T.~Hashimoto.
+\newblock Identifying the risks of {LM} agents with an {LM}-emulated sandbox.
+\newblock In \emph{ICLR}, 2024.
+
+\bibitem{vovk2005algorithmic}
+V.~Vovk, A.~Gammerman, and G.~Shafer.
+\newblock \emph{Algorithmic Learning in a Random World}.
+\newblock Springer, 2005.
+
+\bibitem{yang2024sweagent}
+J.~Yang, C.~E. Jimenez, A.~Wettig, K.~Lieret, S.~Yao, K.~Narasimhan, and O.~Press.
+\newblock {SWE-agent}: Agent-computer interfaces enable automated software engineering.
+\newblock In \emph{NeurIPS}, 2024.
+
+\end{thebibliography}
+
+\end{document}

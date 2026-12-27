@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intact-shield"
+version = "26.5.0"
+description = "INTACT v26.5: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+authors = [
+  { name = "Omer Kotan", email = "omerktn55@gmail.com" }
+]
+keywords = [
+  "llm-agents",
+  "runtime-shielding",
+  "world-models",
+  "conformal-prediction",
+  "neuro-symbolic",
+  "shell-safety",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "torch>=2.1.0",
+  "transformers>=4.44.0",
+  "accelerate>=0.33.0",
+  "numpy>=1.24.0",
+  "scipy>=1.11.0",
+  "huggingface_hub>=0.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/S7lverl7ght/intact-shield"
+Repository = "https://github.com/S7lverl7ght/intact-shield"
+Models = "https://huggingface.co/saa2122/intact-v26.5-scs-wm"
+
+[project.scripts]
+intact-eval = "intact.run_v26_0:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

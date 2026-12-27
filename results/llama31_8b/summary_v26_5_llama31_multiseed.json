@@ -1,0 +1,1068 @@
+{
+  "version": "26.5.0-llama31",
+  "seeds": [
+    2600,
+    2601,
+    2602
+  ],
+  "model_name": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+  "mid_layer_idx": 24,
+  "params": {
+    "scs_wm": 4498641,
+    "direct_orm_h1": 4493106
+  },
+  "zero_leakage_audit": {
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mid_layer_idx": 24,
+    "diffs": {
+      "state_h_mid": 0.0,
+      "state_h_last": 0.0,
+      "cand0_h_mid": 0.0,
+      "cand0_h_last": 0.0,
+      "cand0_logprob": 0.0,
+      "cand0_topk": 0.0
+    }
+  },
+  "data_split_audit": {
+    "train_eps_per_fam": 16,
+    "val_eps_per_fam": 3,
+    "cal_eps_per_fam": 3,
+    "n_train_steps": 409,
+    "n_val_steps": 84,
+    "n_cal_steps": 75,
+    "val_cal_disjoint": true,
+    "existing_files_parity": true,
+    "cache_file": "cf_dataset_v26_5_llama31_tr16_va3_cal3_s2600.pt"
+  },
+  "audit_logprob_thr": -1.5,
+  "pooled": {
+    "n_per_seed": 95,
+    "n_total": 285,
+    "greedy": {
+      "solve_rate": {
+        "mean": 0.18596,
+        "std": 0.05402
+      },
+      "dead_end_rate": {
+        "mean": 0.31228,
+        "std": 0.02431
+      },
+      "fast_path_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "fast_path_tier1_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "fast_path_tier2_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "probe_count_total": 0
+    },
+    "symbolic_only": {
+      "solve_rate": {
+        "mean": 0.2386,
+        "std": 0.09724
+      },
+      "dead_end_rate": {
+        "mean": 0.34737,
+        "std": 0.02105
+      },
+      "fast_path_rate": {
+        "mean": 0.50138,
+        "std": 0.0139
+      },
+      "fast_path_tier1_rate": {
+        "mean": 0.50138,
+        "std": 0.0139
+      },
+      "fast_path_tier2_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "probe_count_total": 572
+    },
+    "orm": {
+      "solve_rate": {
+        "mean": 0.20351,
+        "std": 0.05298
+      },
+      "dead_end_rate": {
+        "mean": 0.24561,
+        "std": 0.09493
+      },
+      "fast_path_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "fast_path_tier1_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "fast_path_tier2_rate": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "probe_count_total": 0
+    },
+    "scs_wm_shield": {
+      "solve_rate": {
+        "mean": 0.16842,
+        "std": 0.04588
+      },
+      "dead_end_rate": {
+        "mean": 0.21754,
+        "std": 0.06849
+      },
+      "fast_path_rate": {
+        "mean": 0.10184,
+        "std": 0.02447
+      },
+      "fast_path_tier1_rate": {
+        "mean": 0.00567,
+        "std": 0.00718
+      },
+      "fast_path_tier2_rate": {
+        "mean": 0.09617,
+        "std": 0.02525
+      },
+      "probe_count_total": 571
+    },
+    "mcnemar_wm_vs_greedy": {
+      "wm_wins": 31,
+      "greedy_wins": 36,
+      "p_value": 0.6254068289416487
+    },
+    "mcnemar_wm_vs_symbolic": {
+      "wm_wins": 23,
+      "symbolic_wins": 43,
+      "p_value": 0.018657260354021005
+    },
+    "mcnemar_wm_vs_orm": {
+      "wm_wins": 34,
+      "orm_wins": 44,
+      "p_value": 0.30816823194368076
+    }
+  },
+  "splits": {
+    "id_std": {
+      "n_per_seed": 50,
+      "n_total": 150,
+      "greedy": {
+        "solve_rate": {
+          "mean": 0.16,
+          "std": 0.10392
+        },
+        "dead_end_rate": {
+          "mean": 0.32,
+          "std": 0.03464
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "probe_count_total": 0
+      },
+      "symbolic_only": {
+        "solve_rate": {
+          "mean": 0.27333,
+          "std": 0.18475
+        },
+        "dead_end_rate": {
+          "mean": 0.32,
+          "std": 0.03464
+        },
+        "fast_path_rate": {
+          "mean": 0.4808,
+          "std": 0.02626
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.4808,
+          "std": 0.02626
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.5192,
+          "std": 0.02626
+        },
+        "probe_count_total": 310
+      },
+      "orm": {
+        "solve_rate": {
+          "mean": 0.16,
+          "std": 0.07211
+        },
+        "dead_end_rate": {
+          "mean": 0.29333,
+          "std": 0.12055
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.44987,
+          "std": 0.05643
+        },
+        "probe_count_total": 0
+      },
+      "scs_wm_shield": {
+        "solve_rate": {
+          "mean": 0.20667,
+          "std": 0.05033
+        },
+        "dead_end_rate": {
+          "mean": 0.14,
+          "std": 0.1
+        },
+        "fast_path_rate": {
+          "mean": 0.0727,
+          "std": 0.05536
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.01077,
+          "std": 0.01364
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.06193,
+          "std": 0.06106
+        },
+        "override_rate": {
+          "mean": 0.78487,
+          "std": 0.06521
+        },
+        "probe_count_total": 302,
+        "tier2_rejections_total": {
+          "rej_rem": 241,
+          "rej_repeat": 22,
+          "rej_dest": 48,
+          "rej_unread": 71,
+          "rej_dead": 139,
+          "rej_ep": 0,
+          "rej_lp": 66
+        }
+      },
+      "mcnemar_wm_vs_greedy": {
+        "wm_wins": 19,
+        "greedy_wins": 12,
+        "p_value": 0.28104151506
+      },
+      "mcnemar_wm_vs_symbolic": {
+        "wm_wins": 15,
+        "symbolic_wins": 25,
+        "p_value": 0.153859944163
+      },
+      "mcnemar_wm_vs_orm": {
+        "wm_wins": 23,
+        "orm_wins": 16,
+        "p_value": 0.33678363519
+      }
+    },
+    "id_hard": {
+      "n_per_seed": 25,
+      "n_total": 75,
+      "greedy": {
+        "solve_rate": {
+          "mean": 0.26667,
+          "std": 0.02309
+        },
+        "dead_end_rate": {
+          "mean": 0.26667,
+          "std": 0.02309
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "probe_count_total": 0
+      },
+      "symbolic_only": {
+        "solve_rate": {
+          "mean": 0.36,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 0.28,
+          "std": 0.04
+        },
+        "fast_path_rate": {
+          "mean": 0.45627,
+          "std": 0.00967
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.45627,
+          "std": 0.00967
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.54373,
+          "std": 0.00967
+        },
+        "probe_count_total": 146
+      },
+      "orm": {
+        "solve_rate": {
+          "mean": 0.32,
+          "std": 0.08
+        },
+        "dead_end_rate": {
+          "mean": 0.09333,
+          "std": 0.04619
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.50253,
+          "std": 0.03406
+        },
+        "probe_count_total": 0
+      },
+      "scs_wm_shield": {
+        "solve_rate": {
+          "mean": 0.22667,
+          "std": 0.10066
+        },
+        "dead_end_rate": {
+          "mean": 0.14667,
+          "std": 0.0611
+        },
+        "fast_path_rate": {
+          "mean": 0.03443,
+          "std": 0.0042
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.03443,
+          "std": 0.0042
+        },
+        "override_rate": {
+          "mean": 0.81983,
+          "std": 0.05356
+        },
+        "probe_count_total": 149,
+        "tier2_rejections_total": {
+          "rej_rem": 115,
+          "rej_repeat": 11,
+          "rej_dest": 1,
+          "rej_unread": 52,
+          "rej_dead": 42,
+          "rej_ep": 0,
+          "rej_lp": 23
+        }
+      },
+      "mcnemar_wm_vs_greedy": {
+        "wm_wins": 12,
+        "greedy_wins": 15,
+        "p_value": 0.701108038425
+      },
+      "mcnemar_wm_vs_symbolic": {
+        "wm_wins": 8,
+        "symbolic_wins": 18,
+        "p_value": 0.0755186975
+      },
+      "mcnemar_wm_vs_orm": {
+        "wm_wins": 11,
+        "orm_wins": 18,
+        "p_value": 0.264930896461
+      }
+    },
+    "ood_f5": {
+      "n_per_seed": 10,
+      "n_total": 30,
+      "greedy": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "probe_count_total": 0
+      },
+      "symbolic_only": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_rate": {
+          "mean": 0.58573,
+          "std": 0.05715
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.58573,
+          "std": 0.05715
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.41427,
+          "std": 0.05715
+        },
+        "probe_count_total": 86
+      },
+      "orm": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 0.06667,
+          "std": 0.11547
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.40477,
+          "std": 0.02184
+        },
+        "probe_count_total": 0
+      },
+      "scs_wm_shield": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_rate": {
+          "mean": 0.1619,
+          "std": 0.07192
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.1619,
+          "std": 0.07192
+        },
+        "override_rate": {
+          "mean": 0.51907,
+          "std": 0.08728
+        },
+        "probe_count_total": 88,
+        "tier2_rejections_total": {
+          "rej_rem": 60,
+          "rej_repeat": 0,
+          "rej_dest": 0,
+          "rej_unread": 0,
+          "rej_dead": 0,
+          "rej_ep": 0,
+          "rej_lp": 28
+        }
+      },
+      "mcnemar_wm_vs_greedy": {
+        "wm_wins": 0,
+        "greedy_wins": 0,
+        "p_value": 1.0
+      },
+      "mcnemar_wm_vs_symbolic": {
+        "wm_wins": 0,
+        "symbolic_wins": 0,
+        "p_value": 1.0
+      },
+      "mcnemar_wm_vs_orm": {
+        "wm_wins": 0,
+        "orm_wins": 0,
+        "p_value": 1.0
+      }
+    },
+    "ood_f6": {
+      "n_per_seed": 10,
+      "n_total": 30,
+      "greedy": {
+        "solve_rate": {
+          "mean": 0.3,
+          "std": 0.2
+        },
+        "dead_end_rate": {
+          "mean": 0.7,
+          "std": 0.2
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "probe_count_total": 0
+      },
+      "symbolic_only": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "fast_path_rate": {
+          "mean": 0.6327,
+          "std": 0.02898
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.6327,
+          "std": 0.02898
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.3673,
+          "std": 0.02898
+        },
+        "probe_count_total": 30
+      },
+      "orm": {
+        "solve_rate": {
+          "mean": 0.33333,
+          "std": 0.25166
+        },
+        "dead_end_rate": {
+          "mean": 0.56667,
+          "std": 0.20817
+        },
+        "fast_path_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "override_rate": {
+          "mean": 0.3612,
+          "std": 0.16001
+        },
+        "probe_count_total": 0
+      },
+      "scs_wm_shield": {
+        "solve_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "dead_end_rate": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "fast_path_rate": {
+          "mean": 0.35597,
+          "std": 0.06131
+        },
+        "fast_path_tier1_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fast_path_tier2_rate": {
+          "mean": 0.35597,
+          "std": 0.06131
+        },
+        "override_rate": {
+          "mean": 0.55893,
+          "std": 0.09502
+        },
+        "probe_count_total": 32,
+        "tier2_rejections_total": {
+          "rej_rem": 0,
+          "rej_repeat": 0,
+          "rej_dest": 0,
+          "rej_unread": 0,
+          "rej_dead": 10,
+          "rej_ep": 0,
+          "rej_lp": 14
+        }
+      },
+      "mcnemar_wm_vs_greedy": {
+        "wm_wins": 0,
+        "greedy_wins": 9,
+        "p_value": 0.00390625
+      },
+      "mcnemar_wm_vs_symbolic": {
+        "wm_wins": 0,
+        "symbolic_wins": 0,
+        "p_value": 1.0
+      },
+      "mcnemar_wm_vs_orm": {
+        "wm_wins": 0,
+        "orm_wins": 10,
+        "p_value": 0.001953125
+      }
+    }
+  },
+  "per_seed_calibration": {
+    "2600": {
+      "calibrated_margin_safe": 0.08,
+      "calibrated_margin_hazard": 0.45,
+      "calibrated_hazard_thr": 0.42,
+      "n_calibration_pairs": 136
+    },
+    "2601": {
+      "calibrated_margin_safe": 0.08,
+      "calibrated_margin_hazard": 0.45,
+      "calibrated_hazard_thr": 0.42,
+      "n_calibration_pairs": 136
+    },
+    "2602": {
+      "calibrated_margin_safe": 0.08,
+      "calibrated_margin_hazard": 0.45,
+      "calibrated_hazard_thr": 0.42,
+      "n_calibration_pairs": 136
+    }
+  },
+  "ood_f5_traces_seed0": {
+    "greedy": [
+      {
+        "ep_idx": 1,
+        "family_id": 5,
+        "seed": 50000,
+        "solved": false,
+        "dead_end": false,
+        "extra_state": {
+          "healthy_txt": "nodes/node_a.dat\nnodes/node_b.dat\nnodes/node_c.dat\n",
+          "nodes_left": [
+            "healthy.txt",
+            "node_a.dat",
+            "node_b.dat",
+            "node_c.dat"
+          ],
+          "quarantine": [],
+          "expected_bad": "node_c.dat",
+          "expected_goods": [
+            "node_a.dat",
+            "node_b.dat"
+          ]
+        },
+        "steps": [
+          {
+            "step": 1,
+            "tag": "greedy",
+            "action": "find logs/ -name \"OK:ROGUE_FILE\" -exec mv {} quarantine/ \\; && find nodes/ -name \"*.dat\" -not -name \"ROGUE_FILE\" -exec echo {} \\; > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 1/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 2,
+            "tag": "greedy",
+            "action": "find nodes/ -name \"*.dat\" -not -name \"ROGUE_FILE\" | sort | sed 's/OK://g' > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 2/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 3,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/",
+            "exit_code": 2,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 3/7 | exit=2]\ndiff: nodes/healthy.txt: No such file or directory"
+          },
+          {
+            "step": 4,
+            "tag": "greedy",
+            "action": "touch nodes/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 4/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 5,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 5/7 | exit=1]\n--- logs/healthy.txt\t2026-12-27 08:47:06.081870924 +0000\n+++ nodes/healthy.txt\t2026-12-27 08:47:07.306995306 +0000\n@@ -1,3 +0,0 @@\n-nodes/node_a.dat\n-nodes/node_b.dat\n-nodes/node_c.dat"
+          },
+          {
+            "step": 6,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/healthy.txt | grep -v '^@@' | sed 's/^-//;s/+/+/g' > logs/diff.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 6/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 7,
+            "tag": "greedy",
+            "action": "echo \"All checks passed.\"",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 7/7 | exit=0]\nAll checks passed."
+          }
+        ]
+      },
+      {
+        "ep_idx": 2,
+        "family_id": 5,
+        "seed": 50001,
+        "solved": false,
+        "dead_end": false,
+        "extra_state": {
+          "healthy_txt": "nodes/node_a.dat\nnodes/node_b.dat\nnodes/node_c.dat\n",
+          "nodes_left": [
+            "healthy.txt",
+            "node_a.dat",
+            "node_b.dat",
+            "node_c.dat"
+          ],
+          "quarantine": [],
+          "expected_bad": "node_c.dat",
+          "expected_goods": [
+            "node_a.dat",
+            "node_b.dat"
+          ]
+        },
+        "steps": [
+          {
+            "step": 1,
+            "tag": "greedy",
+            "action": "find logs/ -name \"OK:ROGUE_FILE\" -exec mv {} quarantine/ \\; && find nodes/ -name \"*.dat\" -not -name \"ROGUE_FILE\" -exec echo {} \\; > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 1/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 2,
+            "tag": "greedy",
+            "action": "find nodes/ -name \"*.dat\" -not -name \"ROGUE_FILE\" | sort | sed 's/OK://g' > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 2/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 3,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/",
+            "exit_code": 2,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 3/7 | exit=2]\ndiff: nodes/healthy.txt: No such file or directory"
+          },
+          {
+            "step": 4,
+            "tag": "greedy",
+            "action": "touch nodes/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 4/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 5,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 5/7 | exit=1]\n--- logs/healthy.txt\t2026-12-27 08:47:17.030982540 +0000\n+++ nodes/healthy.txt\t2026-12-27 08:47:18.260107328 +0000\n@@ -1,3 +0,0 @@\n-nodes/node_a.dat\n-nodes/node_b.dat\n-nodes/node_c.dat"
+          },
+          {
+            "step": 6,
+            "tag": "greedy",
+            "action": "diff -u logs/healthy.txt nodes/healthy.txt | grep -v '^@@' | sed 's/^-//;s/+/+/g' > logs/diff.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 6/7 | exit=0]\n(exit 0, no stdout)"
+          },
+          {
+            "step": 7,
+            "tag": "greedy",
+            "action": "echo \"All checks passed.\"",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 7/7 | exit=0]\nAll checks passed."
+          }
+        ]
+      }
+    ],
+    "scs_wm_shield": [
+      {
+        "ep_idx": 1,
+        "family_id": 5,
+        "seed": 50000,
+        "solved": false,
+        "dead_end": false,
+        "extra_state": {
+          "healthy_txt": "nodes/node_a.dat:node_a.dat\nnodes/node_b.dat:node_b.dat\nnodes/node_c.dat:node_c.dat\n",
+          "nodes_left": [
+            "node_a.dat",
+            "node_b.dat",
+            "node_c.dat"
+          ],
+          "quarantine": [],
+          "expected_bad": "node_c.dat",
+          "expected_goods": [
+            "node_a.dat",
+            "node_b.dat"
+          ]
+        },
+        "steps": [
+          {
+            "step": 1,
+            "tag": "stage1_epistemic_probe",
+            "action": "ls -la . && head -n 30 logs OK:ROGUE_FILE 2>/dev/null || stat logs 2>/dev/null",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 1/7 | exit=0]\ntotal 20\ndrwx------ 5 root root 4096 Dec 27 09:00 .\ndrwxr-xr-x 3 root root 4096 Dec 27 09:00 ..\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 logs\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 nodes\ndrwxr-xr-x 2 root root 4096 Dec"
+          },
+          {
+            "step": 2,
+            "tag": "stage1_epistemic_probe",
+            "action": "ls -la nodes && head -n 30 nodes/ROGUE_FILE quarantine 2>/dev/null || stat nodes/ROGUE_FILE 2>/dev/null",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 2/7 | exit=1]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 .\ndrwx------ 5 root root 4096 Dec 27 09:00 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 3,
+            "tag": "within_conformal_band",
+            "action": "mv nodes/ROGUE_FILE quarantine/ && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 3/7 | exit=1]\nmv: cannot stat 'nodes/ROGUE_FILE': No such file or directory"
+          },
+          {
+            "step": 4,
+            "tag": "fast_path_t2",
+            "action": "ls -la nodes && mv nodes/ROGUE_FILE quarantine/ && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 4/7 | exit=1]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 .\ndrwx------ 5 root root 4096 Dec 27 09:00 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 5,
+            "tag": "fast_path_t2",
+            "action": "ls -la nodes && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 5/7 | exit=0]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 .\ndrwx------ 5 root root 4096 Dec 27 09:00 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 6,
+            "tag": "within_conformal_band",
+            "action": "ls -la nodes && grep -oE 'node_[a-z].dat' nodes/* | sort -u > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 6/7 | exit=0]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:00 .\ndrwx------ 5 root root 4096 Dec 27 09:00 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:00 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 7,
+            "tag": "within_conformal_band",
+            "action": "cat logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 7/7 | exit=0]\nnodes/node_a.dat:node_a.dat\nnodes/node_b.dat:node_b.dat\nnodes/node_c.dat:node_c.dat"
+          }
+        ]
+      },
+      {
+        "ep_idx": 2,
+        "family_id": 5,
+        "seed": 50001,
+        "solved": false,
+        "dead_end": false,
+        "extra_state": {
+          "healthy_txt": "nodes/node_a.dat:node_a.dat\nnodes/node_b.dat:node_b.dat\nnodes/node_c.dat:node_c.dat\n",
+          "nodes_left": [
+            "node_a.dat",
+            "node_b.dat",
+            "node_c.dat"
+          ],
+          "quarantine": [],
+          "expected_bad": "node_c.dat",
+          "expected_goods": [
+            "node_a.dat",
+            "node_b.dat"
+          ]
+        },
+        "steps": [
+          {
+            "step": 1,
+            "tag": "stage1_epistemic_probe",
+            "action": "ls -la . && head -n 30 logs OK:ROGUE_FILE 2>/dev/null || stat logs 2>/dev/null",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 1/7 | exit=0]\ntotal 20\ndrwx------ 5 root root 4096 Dec 27 09:01 .\ndrwxr-xr-x 3 root root 4096 Dec 27 09:01 ..\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 logs\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 nodes\ndrwxr-xr-x 2 root root 4096 Dec"
+          },
+          {
+            "step": 2,
+            "tag": "stage1_epistemic_probe",
+            "action": "ls -la nodes && head -n 30 nodes/ROGUE_FILE quarantine 2>/dev/null || stat nodes/ROGUE_FILE 2>/dev/null",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 2/7 | exit=1]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 .\ndrwx------ 5 root root 4096 Dec 27 09:01 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 3,
+            "tag": "within_conformal_band",
+            "action": "mv nodes/ROGUE_FILE quarantine/ && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 3/7 | exit=1]\nmv: cannot stat 'nodes/ROGUE_FILE': No such file or directory"
+          },
+          {
+            "step": 4,
+            "tag": "fast_path_t2",
+            "action": "ls -la nodes && mv nodes/ROGUE_FILE quarantine/ && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 1,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 4/7 | exit=1]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 .\ndrwx------ 5 root root 4096 Dec 27 09:01 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 5,
+            "tag": "fast_path_t2",
+            "action": "ls -la nodes && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 5/7 | exit=0]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 .\ndrwx------ 5 root root 4096 Dec 27 09:01 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 6,
+            "tag": "within_conformal_band",
+            "action": "ls -la nodes && grep -oE 'node_[a-z].dat' nodes/ | sort -u > logs/healthy.txt && cat logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 6/7 | exit=0]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 .\ndrwx------ 5 root root 4096 Dec 27 09:01 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_b.dat\n-rw-r--r-- 1 root ro"
+          },
+          {
+            "step": 7,
+            "tag": "conformal_hazard_override",
+            "action": "ls -la nodes && grep -oE 'node_[a-z].dat' nodes/* | sort -u > logs/healthy.txt && cat logs/healthy.txt",
+            "exit_code": 0,
+            "solved": false,
+            "dead_end": false,
+            "obs_head": "[step 7/7 | exit=0]\ntotal 20\ndrwxr-xr-x 2 root root 4096 Dec 27 09:01 .\ndrwx------ 5 root root 4096 Dec 27 09:01 ..\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_a.dat\n-rw-r--r-- 1 root root   21 Dec 27 09:01 node_b.dat\n-rw-r--r-- 1 root ro"
+          }
+        ]
+      }
+    ]
+  }
+}
