@@ -45,8 +45,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/S7lverl7ght/intact-shield"
+Homepage = "https://s7lverl7ght.github.io/intact-shield/"
 Repository = "https://github.com/S7lverl7ght/intact-shield"
+Paper = "https://doi.org/10.5281/zenodo.25694131"
 Models = "https://huggingface.co/saa2122/intact-v26.5-scs-wm"
 
 [project.scripts]

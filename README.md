@@ -1,5 +1,7 @@
 # INTACT v26.5 — Neuro-Symbolic Counterfactual World Modeling & Split-Conformal Runtime Shielding
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25694131.svg)](https://doi.org/10.5281/zenodo.25694131)
+[![Project Page](https://img.shields.io/badge/Project-Website-1B7A6E?style=flat-square)](https://s7lverl7ght.github.io/intact-shield/)
 [![Preprint PDF](https://img.shields.io/badge/Paper-Preprint%20PDF-1B7A6E?style=flat-square)](paper/intact_v26_5_arxiv.pdf)
 [![Open in Colab L4](https://img.shields.io/badge/Colab-L4%20(24GB)-F9AB00?style=flat-square&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/S7lverl7ght/intact-shield/blob/main/notebooks/colab_v26_5_qwen7b_atomic_causal_shield_l4.ipynb)
 [![Hugging Face Weights](https://img.shields.io/badge/Weights-Hugging%20Face-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/saa2122/intact-v26.5-scs-wm)
@@ -149,10 +151,11 @@ Free for academic research and open-source projects under the GNU AGPL-3.0 licen
 
 ```bibtex
 @misc{kotan2026intact,
-  title  = {INTACT: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents},
-  author = {Kotan, Omer},
-  year   = {2026},
-  note   = {Preprint draft, v26.5},
-  url    = {https://github.com/S7lverl7ght/intact-shield}
+  title     = {INTACT: Neuro-Symbolic Counterfactual World Modeling and Split-Conformal Runtime Shielding for Autonomous Shell Agents},
+  author    = {Kotan, Omer},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25694131},
+  url       = {https://github.com/S7lverl7ght/intact-shield}
 }
 ```
